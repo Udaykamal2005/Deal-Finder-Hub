@@ -3,20 +3,28 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Coupon Sharing & Discovery Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: coupons
+    description: Coupon management
+  - name: products
+    description: Product price comparison
+  - name: users
+    description: User profile and leaderboard
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +32,385 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Email already in use
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout the current user
+      responses:
+        "200":
+          description: Logged out successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current authenticated user
+      responses:
+        "200":
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /coupons:
+    get:
+      operationId: listCoupons
+      tags: [coupons]
+      summary: List all coupons with optional filters
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: Search by brand name or description
+        - name: filter
+          in: query
+          schema:
+            type: string
+            enum: [all, expiring_soon, new, popular]
+          description: Filter coupons
+        - name: source
+          in: query
+          schema:
+            type: string
+          description: Filter by source (PhonePe, GPay, etc.)
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of coupons
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CouponListResponse"
+
+    post:
+      operationId: createCoupon
+      tags: [coupons]
+      summary: Create a new coupon
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCouponBody"
+      responses:
+        "201":
+          description: Coupon created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Coupon"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /coupons/{id}:
+    get:
+      operationId: getCoupon
+      tags: [coupons]
+      summary: Get a single coupon by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Coupon details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Coupon"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    put:
+      operationId: updateCoupon
+      tags: [coupons]
+      summary: Update a coupon
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCouponBody"
+      responses:
+        "200":
+          description: Coupon updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Coupon"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      operationId: deleteCoupon
+      tags: [coupons]
+      summary: Delete a coupon
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /coupons/{id}/save:
+    post:
+      operationId: saveCoupon
+      tags: [coupons]
+      summary: Bookmark/save a coupon
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Coupon saved/unsaved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavedCouponResponse"
+
+  /coupons/{id}/use:
+    post:
+      operationId: useCoupon
+      tags: [coupons]
+      summary: Mark a coupon as used
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Coupon marked as used
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /coupons/my/uploaded:
+    get:
+      operationId: getMyUploadedCoupons
+      tags: [coupons]
+      summary: Get coupons uploaded by the current user
+      responses:
+        "200":
+          description: User uploaded coupons
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CouponListResponse"
+
+  /coupons/my/saved:
+    get:
+      operationId: getMySavedCoupons
+      tags: [coupons]
+      summary: Get coupons saved by the current user
+      responses:
+        "200":
+          description: User saved coupons
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CouponListResponse"
+
+  /products/search:
+    get:
+      operationId: searchProducts
+      tags: [products]
+      summary: Search for products and compare prices
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Product search query (e.g. "iPhone 15", "Dell Laptop")
+      responses:
+        "200":
+          description: Product comparison results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductSearchResponse"
+        "400":
+          description: Missing query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /users/dashboard:
+    get:
+      operationId: getDashboardStats
+      tags: [users]
+      summary: Get dashboard statistics for current user
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /users/leaderboard:
+    get:
+      operationId: getLeaderboard
+      tags: [users]
+      summary: Get top users by points
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Leaderboard
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaderboardResponse"
+
+  /users/profile:
+    put:
+      operationId: updateProfile
+      tags: [users]
+      summary: Update user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileBody"
+      responses:
+        "200":
+          description: Profile updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +421,345 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required:
+        - error
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    RegisterBody:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+      required:
+        - name
+        - email
+        - password
+
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/UserProfile"
+      required:
+        - token
+        - user
+
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        points:
+          type: integer
+        badges:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - email
+        - points
+        - badges
+        - createdAt
+
+    UpdateProfileBody:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+
+    Coupon:
+      type: object
+      properties:
+        id:
+          type: integer
+        brand:
+          type: string
+        code:
+          type: string
+        description:
+          type: string
+        expiryDate:
+          type: string
+          format: date-time
+          nullable: true
+        noExpiry:
+          type: boolean
+        isExpired:
+          type: boolean
+        source:
+          type: string
+        usageCount:
+          type: integer
+        uploadedBy:
+          type: integer
+        uploaderName:
+          type: string
+        isSaved:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - brand
+        - code
+        - description
+        - noExpiry
+        - isExpired
+        - source
+        - usageCount
+        - uploadedBy
+        - uploaderName
+        - isSaved
+        - createdAt
+
+    CouponListResponse:
+      type: object
+      properties:
+        coupons:
+          type: array
+          items:
+            $ref: "#/components/schemas/Coupon"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - coupons
+        - total
+        - page
+        - limit
+
+    CreateCouponBody:
+      type: object
+      properties:
+        brand:
+          type: string
+          minLength: 1
+        code:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        expiryDate:
+          type: string
+          format: date-time
+          nullable: true
+        noExpiry:
+          type: boolean
+        source:
+          type: string
+          enum: [PhonePe, GPay, Amazon Pay, Paytm, CRED, Swiggy, Zomato, Other]
+      required:
+        - brand
+        - code
+        - description
+        - noExpiry
+        - source
+
+    UpdateCouponBody:
+      type: object
+      properties:
+        brand:
+          type: string
+        code:
+          type: string
+        description:
+          type: string
+        expiryDate:
+          type: string
+          format: date-time
+          nullable: true
+        noExpiry:
+          type: boolean
+        source:
+          type: string
+          enum: [PhonePe, GPay, Amazon Pay, Paytm, CRED, Swiggy, Zomato, Other]
+
+    SavedCouponResponse:
+      type: object
+      properties:
+        saved:
+          type: boolean
+        message:
+          type: string
+      required:
+        - saved
+        - message
+
+    ProductResult:
+      type: object
+      properties:
+        name:
+          type: string
+        price:
+          type: number
+          nullable: true
+        priceDisplay:
+          type: string
+        platform:
+          type: string
+        availability:
+          type: string
+          enum: [In Stock, Out of Stock, Unknown]
+        productUrl:
+          type: string
+        image:
+          type: string
+          nullable: true
+        isBestDeal:
+          type: boolean
+      required:
+        - name
+        - priceDisplay
+        - platform
+        - availability
+        - productUrl
+        - isBestDeal
+
+    ProductSearchResponse:
+      type: object
+      properties:
+        query:
+          type: string
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductResult"
+        cached:
+          type: boolean
+      required:
+        - query
+        - results
+        - cached
+
+    DashboardStats:
+      type: object
+      properties:
+        totalUploaded:
+          type: integer
+        totalSaved:
+          type: integer
+        activeCoupons:
+          type: integer
+        expiredCoupons:
+          type: integer
+        points:
+          type: integer
+        rank:
+          type: integer
+        badges:
+          type: array
+          items:
+            type: string
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityItem"
+      required:
+        - totalUploaded
+        - totalSaved
+        - activeCoupons
+        - expiredCoupons
+        - points
+        - rank
+        - badges
+        - recentActivity
+
+    ActivityItem:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [uploaded, saved, used]
+        couponBrand:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - type
+        - couponBrand
+        - createdAt
+
+    LeaderboardEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        points:
+          type: integer
+        badges:
+          type: array
+          items:
+            type: string
+        rank:
+          type: integer
+      required:
+        - id
+        - name
+        - points
+        - badges
+        - rank
+
+    LeaderboardResponse:
+      type: object
+      properties:
+        leaderboard:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeaderboardEntry"
+        currentUserRank:
+          type: integer
+          nullable: true
+      required:
+        - leaderboard
